@@ -1,13 +1,13 @@
-# 依赖与构建产物
+# Dependencies and build artifacts
 node_modules/
 *.tgz
 
-# 运行时产物（插件会往 ~/.dsh 写日志，仓库里不该出现）
+# Runtime artifacts (the plugin writes logs to ~/.dsh; they should never be committed)
 *.log
 data/
 coverage/
 
-# 编辑器 / 系统
+# Editor / OS files
 .DS_Store
 Thumbs.db
 .idea/

@@ -1,8 +1,8 @@
 /**
- * 追问（user-questions/request）转发的离线端到端：
- * 绑定会话的追问推送到企业微信（prepend 抢在 Web UI 桥之前），
- * 回序号 / 自定义文本 / 多选 / 多题批次 / 超时交回 / 未绑定交回。
- * 假 socket 自动回执，不碰网络、不写真实 ~/.dsh。
+ * Offline end-to-end test for question forwarding (user-questions/request):
+ * questions for a bound session are pushed to WeCom (prepend gets ahead of the Web UI bridge);
+ * index replies / custom text / multi-select / multi-question batches / timeout fallback / unbound fallback.
+ * The fake socket auto-acks; no network and no real ~/.dsh.
  */
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -12,7 +12,7 @@ import * as plugin from '../lib/index.js';
 
 const workDir = mkdtempSync(join(tmpdir(), 'wecom-questions-'));
 
-/** 假 socket：每发一帧立即得到服务端回执，promise 快速结算 */
+/** Fake socket: every sent frame is immediately acked by the server, so promises settle quickly */
 class FakeSocket {
   constructor() {
     this.readyState = 0;
@@ -121,7 +121,7 @@ const nextOf = () => {
 };
 
 try {
-  // 1) 绑定会话的追问推送到微信，回序号作答；桌面端桥不会被触发
+  // 1) A question for a bound session is pushed to WeCom, answered by index; the desktop bridge is not triggered
   {
     const t = await boot();
     assert.ok(t.handlerOptions['user-questions/request']?.prepend, '追问监听必须 prepend');
@@ -145,7 +145,7 @@ try {
     assert.ok(await t.waitFor(() => /已提交回答/.test(t.lastNotify())), '应确认提交');
   }
 
-  // 2) 多题批次：逐题推送；序号 + 自定义文本
+  // 2) Multi-question batch: pushed one at a time; index + custom text
   {
     const t = await boot();
     await t.send('/use 1', 'use-2');
@@ -174,7 +174,7 @@ try {
     assert.equal(spy.called, false);
   }
 
-  // 3) 多选：逗号分隔的序号展开成多个选项
+  // 3) Multi-select: comma-separated indices expand to multiple options
   {
     const t = await boot();
     await t.send('/use 1', 'use-3');
@@ -193,7 +193,7 @@ try {
     assert.deepEqual(result, { answers: [{ id: 'q1', selected: ['a', 'c'] }] });
   }
 
-  // 4) 未绑定会话：立即 next() 交回桌面端
+  // 4) Unbound session: immediately next() back to the desktop
   {
     const t = await boot();
     const { spy, fn } = nextOf();
@@ -205,7 +205,7 @@ try {
     assert.deepEqual(result, { answers: [] });
   }
 
-  // 5) 微信端一直不答：超时后 next() 交回桌面端
+  // 5) Never answered in WeCom: after the timeout next() returns it to the desktop
   {
     const t = await boot({ questionTimeoutMs: 80 });
     await t.send('/use 1', 'use-5');
@@ -217,7 +217,7 @@ try {
       fn,
     );
     await t.waitFor(() => /用哪个分支/.test(t.lastNotify()));
-    // 追问超时定时器是 unref 的；不挂一个普通定时器，事件循环会提前排空、测试被静默中断
+    // The question timeout timer is unref'd; without a regular timer the event loop would drain early and the test would be silently interrupted
     const keepAlive = setInterval(() => {}, 20);
     const result = await pending;
     clearInterval(keepAlive);

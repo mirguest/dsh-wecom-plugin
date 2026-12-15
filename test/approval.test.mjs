@@ -9,7 +9,7 @@ try {
   const handlers = {};
   const handlerOptions = {};
   const ctx = {
-    get: () => undefined, // 没有 agents 服务
+    get: () => undefined, // no agents service
     on: (name, fn, options) => {
       handlers[name] = fn;
       handlerOptions[name] = options;
@@ -18,7 +18,7 @@ try {
     sessionQuery: { listSessions: async () => [] },
   };
 
-  // 离线：socketFactory 直接失败，测试不碰网络；日志写进临时目录
+  // Offline: socketFactory fails immediately so the test never touches the network; log to a temp directory
   plugin.apply(ctx, {
     botId: 'fake-bot',
     secret: 'fake-secret',
@@ -32,7 +32,7 @@ try {
     '审批监听必须 prepend：否则会被 Web UI 的远程瀑布桥抢在前面，企业微信永远收不到',
   );
 
-  // 没有绑定会话时，必须 next() 交回桌面端，绝不擅自作答
+  // Without a bound session it must call next() back to the desktop and never answer on its own
   let delegated = false;
   const returned = await handlers['approval/request'](
     { agent: { session: { id: 'session-nobody' } }, tool: { name: 'pwsh' } },

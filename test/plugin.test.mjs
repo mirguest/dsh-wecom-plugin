@@ -1,6 +1,6 @@
 /**
- * 离线自测：插件导出形状 + 真实行结构（header/live/persisted/formatStatus）+ 标题渲染。
- * 「在 Desktop Host 内加载」仍由 ~/.dsh/wecom-plugin.log 验证。
+ * Offline self-test: plugin export shape + real row structure (header/live/persisted/formatStatus) + title rendering.
+ * "Loads inside the Desktop Host" is still verified via ~/.dsh/wecom-plugin.log.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ assert.equal(typeof plugin.apply, 'function', '应导出 apply');
 assert.equal(plugin.name, 'wecom-bridge', '插件名');
 assert.deepEqual(plugin.inject, ['sessionQuery'], '注入会话查询服务');
 
-// 按实测结构构造（/debug 里拿到的真实形状）
+// Constructed from the observed structure (the real shape returned by /debug)
 const rows = [
   { header: { id: 'session-9101f6a0-3226-4d4e-8532-26f9d26e3f67', cwd: 'C:\\work\\a', createdAt: 1794541437043 }, live: true, persisted: true, formatStatus: 'current' },
   { header: { id: 'session-b860c1eb-05d0-440a-886b-fcfbf957ec2a', cwd: 'C:\\work\\b', createdAt: 1794500000000 }, live: false, persisted: true, formatStatus: 'migration-required' },
