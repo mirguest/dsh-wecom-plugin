@@ -47,7 +47,7 @@ roster is mounted.
 
 ## Requirements
 
-- **DSH Desktop** `>=0.2.2-rc.1 <0.3.0` (tested on 0.2.2-rc.1, Windows) — declared via `engines.dsh`.
+- **DSH Desktop** `^0.2.2-rc.1 || ^0.3.0-rc.2` (tested on 0.2.2-rc.1; loads and connects on 0.3.0-rc.2, Windows) — declared via `engines.dsh`.
 - **Node** `>=18.17` (bundled with DSH).
 - A **WeCom Smart Robot** (企业微信 → 智能机器人): create one in the WeCom admin console and note its **BotId** and **Secret**.
 
@@ -213,7 +213,7 @@ docs/PHASES.md       Development history and pitfalls we hit
 
 ## Compatibility
 
-Tested against DSH Desktop **0.2.2-rc.1** (Windows). The plugin depends on the host-internal `sessionQuery` / `agents` / `approval` seams, which may change across versions — after a DSH upgrade, check `~/.dsh/wecom-plugin.log` for `认证成功`, and mind the `engines.dsh` range in `package.json`.
+Tested against DSH Desktop **0.2.2-rc.1** (Windows); `engines.dsh` also admits the 0.3.x line (verified to load and connect on 0.3.0-rc.2). The plugin depends on the host-internal `sessionQuery` / `agents` / `approval` seams, which may change across versions — after a DSH upgrade, check `~/.dsh/wecom-plugin.log` for `认证成功`, and mind the `engines.dsh` range in `package.json`.
 
 ## License
 
