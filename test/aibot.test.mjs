@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { AibotClient, generateReqId, normalizeMessage, WsCmd } from '../lib/aibot.js';
 
-// req_id 格式：prefix_timestamp_8位hex
+// req_id format: prefix_timestamp_8-char hex
 assert.match(generateReqId('stream'), /^stream_\d+_[0-9a-f]{8}$/);
 
-// 下行回调归一化
+// Inbound callback normalization
 const msg = normalizeMessage({
   headers: { req_id: 'req-1' },
   body: { msgtype: 'text', from: { userid: 'zhangsan' }, text: { content: 'hi' }, msgid: 'm1', chatid: 'c1' },
@@ -14,7 +14,7 @@ assert.equal(msg.Content, 'hi');
 assert.equal(msg.reqId, 'req-1');
 assert.equal(msg.chatId, 'c1');
 
-// 同一 req_id 串行发送 + 断连结算（队列里未发出的消息也要 reject，不能悬挂）
+// Serial send for the same req_id + settlement on disconnect (queued messages must reject too, never hang)
 {
   const frames = [];
   const client = new AibotClient({ botId: 'b', secret: 's', socketFactory: () => ({ readyState: 1, addEventListener() {}, send: (d) => frames.push(d) }) });
@@ -28,7 +28,7 @@ assert.equal(msg.chatId, 'c1');
   await assert.rejects(p2, /测试断连/);
 }
 
-// 回执驱动排水：ack 后下一条才发出
+// Ack-driven pump: the next frame is sent only after an ack
 {
   const frames = [];
   const client = new AibotClient({ botId: 'b', secret: 's' });
@@ -43,7 +43,7 @@ assert.equal(msg.chatId, 'c1');
   await p2;
 }
 
-// 回执错误 → reject
+// Ack error -> reject
 {
   const client = new AibotClient({ botId: 'b', secret: 's' });
   client.socket = { readyState: 1, send: () => {} };
@@ -52,16 +52,16 @@ assert.equal(msg.chatId, 'c1');
   await assert.rejects(p, /bad/);
 }
 
-// 断连后的事件不能误伤新连接（socket 身份守卫）
+// Events from a stale connection must not affect a new one (socket identity guard)
 {
   const registry = new Map();
   const oldSock = { readyState: 1, addEventListener: (type, fn) => registry.set(type, fn), send: () => {} };
   const client = new AibotClient({ botId: 'b', secret: 's', socketFactory: () => oldSock });
-  client.connect(); // 把事件监听器挂到 oldSock 上
+  client.connect(); // attach event listeners to oldSock
   let disconnected = 0;
   client.on('disconnected', () => { disconnected += 1; });
-  client.socket = null; // 模拟 connect() 已切换到新连接
-  registry.get('close')?.({ code: 1000, reason: 'stale' }); // 旧连接的迟到 close 事件
+  client.socket = null; // simulate connect() having switched to a new connection
+  registry.get('close')?.({ code: 1000, reason: 'stale' }); // late close event from the old connection
   assert.equal(disconnected, 0, '旧连接的迟到 close 不应触发 disconnected');
   client.close();
   assert.equal(WsCmd.CALLBACK, 'aibot_msg_callback');

@@ -1,8 +1,9 @@
 /**
- * 免绑定端到端（离线）：未绑定用户的第一条普通消息自动开新会话；
- * 持久化绑定跨重启自动接回；旧绑定失效自动换新；newSessionCwd 覆盖；
- * 有 sessionController 时走桌面同一条创建/接回路径；没有时退回 agents+预设组合。
- * 假 socket 自动回执（errcode=0），promise 不悬挂；不碰网络、不写真实 ~/.dsh。
+ * Zero-binding end-to-end (offline): the first plain message from an unbound user creates a new
+ * session automatically; persisted bindings reconnect across restarts; stale bindings are
+ * replaced automatically; newSessionCwd overrides; with sessionController the same create/reconnect
+ * path as Desktop is used, and without it the code falls back to agents + preset composition.
+ * The fake socket auto-acks (errcode=0) so promises do not hang; it touches no network and no real ~/.dsh.
  */
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ import * as plugin from '../lib/index.js';
 
 const workDir = mkdtempSync(join(tmpdir(), 'wecom-autobind-'));
 
-/** 假 socket：每发一帧都立即得到服务端回执，队列里的 promise 快速结算 */
+/** Fake socket: every sent frame is immediately acked by the server, so queued promises settle quickly */
 class FakeSocket {
   constructor() {
     this.readyState = 0;
@@ -53,7 +54,7 @@ const AFTER_EVENTS = [
 ];
 
 /**
- * 起一个插件实例。
+ * Start a plugin instance.
  * @param {{ rows?: object[], saved?: object, newSessionCwd?: string, withController?: boolean, withAgents?: boolean, withPresets?: boolean }} options
  */
 async function boot({
@@ -161,7 +162,7 @@ async function boot({
 const row = (id, cwd = 'C:\\work') => ({ header: { id, cwd, createdAt: 1794541437043 }, live: false, persisted: true });
 
 try {
-  // 1) 新用户第一条消息：经 sessionController 开新会话（桌面同路，含预设与工具）、沿用最近 cwd、通知 + 落盘
+  // 1) First message from a new user: create a session through sessionController (same Desktop path, with presets and tools), reuse the latest cwd, notify + persist
   {
     const t = await boot({ rows: [row('session-old')] });
     t.send('u1', '帮我看看目录', 'auto-1');
@@ -181,7 +182,7 @@ try {
     assert.equal(persisted.users.u1.sessionId, sessionId, '绑定应落盘');
   }
 
-  // 2) 持久化绑定跨重启自动接回：走 resolveAgent，不新建
+  // 2) Persisted binding reconnects across restarts: use resolveAgent, do not create
   {
     const savedId = 'session-12345678-1234-1234-1234-123456789abc';
     const t = await boot({
@@ -196,7 +197,7 @@ try {
     assert.equal(t.agent.followups[0].content[0].text, '接着上次聊');
   }
 
-  // 3) 旧绑定失效：自动换新会话，并更新落盘
+  // 3) Stale binding: replace with a new session automatically and update persisted data
   {
     const goneId = 'session-gone-9999';
     const t = await boot({
@@ -215,7 +216,7 @@ try {
     assert.equal(persisted.users.u1.sessionId, t.calls.createdIds[0], '落盘应更新为新会话');
   }
 
-  // 4) newSessionCwd 配置优先于「最近会话 cwd」
+  // 4) newSessionCwd config takes precedence over the "latest session cwd"
   {
     const t = await boot({ rows: [row('session-old', 'C:\\work')], newSessionCwd: 'D:\\projects' });
     t.send('u1', '换目录干活', 'auto-4');
@@ -224,7 +225,7 @@ try {
     assert.deepEqual(t.calls.controllerCreate[0], { cwd: 'D:\\projects' }, '配置的目录应优先');
   }
 
-  // 5) 没有 sessionController：退回 agents + agentPresets 组合（setup 挂载预设）
+  // 5) No sessionController: fall back to agents + agentPresets composition (setup mounts the preset)
   {
     const t = await boot({ rows: [row('session-old')], withController: false, withPresets: true });
     t.send('u1', '兜底路径干活', 'auto-5');
@@ -240,7 +241,7 @@ try {
     assert.equal(typeof t.calls.resume[0].setup, 'function', 'resume 也应带组合回调');
   }
 
-  // 6) 没有 agents 服务时给明确报错，不静默
+  // 6) No agents service: return a clear error instead of silently failing
   {
     const t = await boot({ rows: [row('session-old')], withController: false, withAgents: false });
     t.send('u1', '干活', 'auto-6');

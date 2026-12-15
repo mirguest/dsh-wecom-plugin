@@ -7,7 +7,7 @@ import {
   maxSeq,
 } from '../lib/session-format.js';
 
-// readSession 兼容两种返回形态
+// readSession accepts two return shapes
 const asArray = [
   { type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: 'hi' }] } },
   { type: 'turn/end', seq: 2, data: { reason: { kind: 'completed' } } },
@@ -20,7 +20,7 @@ assert.equal(extractAssistant(asObject, 3), '', '基线之后没有新的助手�
 assert.equal(eventsOf(null).length, 0);
 assert.equal(eventsOf({}).length, 0);
 
-// 历史渲染：过滤注入上下文、标注工具次数、limit 截断
+// Transcript rendering: filter injected context, count tool calls, apply the limit
 const result = { events: [
   { type: 'user/message', seq: 1, data: { content: [{ type: 'text', text: '帮我查 D 盘' }], source: { kind: 'user' } } },
   { type: 'user/message', seq: 2, data: { content: [{ type: 'text', text: '运行时注入，不该显示' }], source: { kind: 'runtime' } } },

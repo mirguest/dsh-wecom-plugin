@@ -19,11 +19,11 @@ assert.equal(titleOfSnapshot({ title: '旧形状' }), '旧形状', '兼容 0.2 �
 assert.equal(titleOfSnapshot({ status: 'rejected', value: { title: { title: 'x' } } }), '', 'rejected 不带标题');
 assert.equal(titleOfSnapshot({ value: { title: {} } }), '', '标题不是字符串时不炸');
 
-// 顺序被 Host 重排时按 sessionId 对齐，不能把标题安到错误的会话上。
+// Align by sessionId when the Host reorders results; titles must not land on the wrong session.
 const reordered = [current[2], current[0], current[1]];
 assert.deepEqual(titlesFromSnapshots(reordered, ids), ['修登录', '', '']);
 
-// 0.2 的两种旧形状：数组里直接是快照；按 id 键控的对象。
+// Two older 0.2 shapes: an array of snapshots directly; an object keyed by id.
 assert.deepEqual(titlesFromSnapshots([{ title: 'A' }, { title: 'B' }], ['a', 'b']), ['A', 'B']);
 assert.deepEqual(titlesFromSnapshots({ a: { title: 'A' }, b: { title: 'B' } }, ['a', 'b']), ['A', 'B']);
 assert.deepEqual(titlesFromSnapshots(null, ['a']), ['']);
