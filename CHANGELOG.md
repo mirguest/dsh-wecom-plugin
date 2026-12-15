@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Restore `/sessions` titles on DSH 0.3: `sessionQuery.readTitleSnapshots()` now returns
+  `{ sessionId, status, value: { title: { title } } }` results; titles are read from
+  `value.title.title` (and matched by `sessionId`), while older array/map shapes still work.
+- Render approval `displayReason` as text on DSH 0.3: it is now a localized
+  `{ en, zh, ... }` map instead of a string, so approval prompts no longer show
+  `[object Object]`.
+
 ## [1.1.0] - 2026-11-20
 
 ### Added
