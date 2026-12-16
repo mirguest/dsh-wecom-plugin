@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.2.1] - 2026-12-16
+
+### Changed
+
+- Releases are staged from a `v*` tag by GitHub Actions using npm Trusted Publishing
+  (`npm stage publish`); approving the staged package in the npm website remains manual.
+- Document the release process in `.agents/skills/release-dsh-wecom-plugin/SKILL.md`.
+
 ## [1.2.0] - 2026-12-16
 
 ### Changed
