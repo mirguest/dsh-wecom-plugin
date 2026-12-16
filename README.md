@@ -208,9 +208,11 @@ docs/PHASES.md       Development history and pitfalls we hit
 
 The complete, agent-readable release checklist is in [`.agents/skills/release-dsh-wecom-plugin/SKILL.md`](.agents/skills/release-dsh-wecom-plugin/SKILL.md).
 
+One-time setup: configure the package's npm **Trusted Publisher** for GitHub Actions with owner `mirguest`, repository `dsh-wecom-plugin`, workflow `publish.yml`, and allowed action `npm stage publish` (direct `npm publish` is intentionally not enabled).
+
 1. Bump `version`, update `CHANGELOG.md`, and run the tests.
-2. Commit and push `main`, then create and push the annotated tag `v<version>`.
-3. Stage the package with `npm stage publish` (npm CLI >= 11.15.0) and approve it in the npm website's **Staged Packages** page with the account passkey. Direct `npm publish` requires an OTP that a passkey-only account does not have.
+2. Commit and push `main`, then create and push the annotated tag `v<version>`. The tag triggers `.github/workflows/publish.yml`, which runs the tests and stages the package with `npm stage publish` through npm Trusted Publishing (OIDC, npm CLI >= 11.15.0).
+3. Approve the staged package in the npm website's **Staged Packages** page with the account passkey. Direct `npm publish` is not enabled for this passkey-only account.
 4. The DSH plugin manager checks `engines.dsh` (and the DSH peer dependencies) against the running version before installing/activating; widen those ranges deliberately, not accidentally.
 5. Optional: add an entry to a DSH **plugin market index** (format 1: `name`, localized `title`/`description`, `icon`, `versions` with `source`/`engines`) so the GUI can offer it.
 
