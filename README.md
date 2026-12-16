@@ -206,10 +206,13 @@ docs/PHASES.md       Development history and pitfalls we hit
 
 ## Publishing a new version
 
-1. Bump `version`, keep the `CHANGELOG.md` entry in sync.
-2. Run `npm test`, then `npm publish` (the package is scoped-public by `publishConfig.access`).
-3. The DSH plugin manager checks `engines.dsh` (and the DSH peer dependencies) against the running version before installing/activating; widen those ranges deliberately, not accidentally.
-4. Optional: add an entry to a DSH **plugin market index** (format 1: `name`, localized `title`/`description`, `icon`, `versions` with `source`/`engines`) so the GUI can offer it.
+The complete, agent-readable release checklist is in [`.agents/skills/release-dsh-wecom-plugin/SKILL.md`](.agents/skills/release-dsh-wecom-plugin/SKILL.md).
+
+1. Bump `version`, update `CHANGELOG.md`, and run the tests.
+2. Commit and push `main`, then create and push the annotated tag `v<version>`.
+3. Stage the package with `npm stage publish` (npm CLI >= 11.15.0) and approve it in the npm website's **Staged Packages** page with the account passkey. Direct `npm publish` requires an OTP that a passkey-only account does not have.
+4. The DSH plugin manager checks `engines.dsh` (and the DSH peer dependencies) against the running version before installing/activating; widen those ranges deliberately, not accidentally.
+5. Optional: add an entry to a DSH **plugin market index** (format 1: `name`, localized `title`/`description`, `icon`, `versions` with `source`/`engines`) so the GUI can offer it.
 
 ## Compatibility
 
