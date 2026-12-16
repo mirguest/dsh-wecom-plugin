@@ -2,7 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-16
+
+### Changed
+
+- Declare DSH 0.3 support: `engines.dsh` is now `^0.2.2-rc.1 || ^0.3.0-rc.2`, covering
+  DSH 0.2.2-rc.1 and later 0.2.x releases plus the 0.3.0-rc.2 and later 0.3.x releases.
+- Translate code comments and JSDoc to English for international contributors.
 
 ### Fixed
 
