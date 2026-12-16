@@ -1,6 +1,6 @@
 ---
 name: release-dsh-wecom-plugin
-description: Use when releasing dsh-wecom-plugin: bump the version and CHANGELOG, commit and tag vX.Y.Z, stage-publish to npm for a passkey-only account, and verify the published package.
+description: 'Use when releasing dsh-wecom-plugin: bump the version and CHANGELOG, commit and tag vX.Y.Z to trigger the GitHub Actions staged npm publish, have the passkey approval completed, and verify the published package.'
 ---
 
 # Release dsh-wecom-plugin
@@ -18,9 +18,19 @@ Resolve these before running commands:
 - `$cache`: an npm cache directory under the workspace, for example `<workspace>/_npm-tool/cache`. Keeping it inside the workspace avoids sandbox `EPERM` errors on the default cache location.
 - `$npmrc`: the user's `~/.npmrc` contains `//registry.npmjs.org/:_authToken=...`. Never print its contents or put the token in a command line. `npm whoami` should print the package owner (`mirguest`).
 
+## One-time npm Trusted Publisher setup
+
+The package publishes through npm Trusted Publishing with **stage-only** permission:
+
+- npmjs.com -> package `dsh-wecom-plugin` -> Settings -> Trusted Publisher -> GitHub Actions
+- Organization or user: `mirguest`; Repository: `dsh-wecom-plugin`; Workflow filename: `publish.yml`; Environment: empty
+- Allowed actions: `npm stage publish` (direct `npm publish` is intentionally not enabled)
+- The workflow file must stay at `.github/workflows/publish.yml`. The repository, workflow filename, and GitHub-hosted runner must match exactly, or OIDC fails with `ENEEDAUTH`.
+- A newly created trusted publisher must complete its first successful publish within 2 days.
+
 ## Prerequisites
 
-1. The npm account is **passkey-only** (no TOTP). Plain `npm publish` and `pnpm publish` fail with `ERR_PNPM_OTP_NON_INTERACTIVE`; use **staged publishing** below. Never ask for an OTP or create a token that bypasses 2FA.
+1. The npm account is **passkey-only** (no TOTP) and direct publishing is disabled; use the tag-triggered **staged publishing** workflow below. Never ask for an OTP or create a token that bypasses 2FA.
 2. Work from `main` with a clean tree synced to `origin/main`:
    ```powershell
    git fetch --all --tags
@@ -64,13 +74,10 @@ Resolve these before running commands:
    git tag -a v<version> -m "dsh-wecom-plugin v<version>"
    git push origin v<version>
    ```
+   Pushing the tag triggers `.github/workflows/publish.yml`, which runs `npm test` and then
+   `npm stage publish --access public --tag latest` using npm Trusted Publishing (OIDC).
    Verify with `git ls-remote --tags origin v<version>` and confirm the commit SHA matches `git rev-parse HEAD`.
-6. Stage the npm publish. This step needs the token but **no 2FA**:
-   ```powershell
-   & $node $npm stage publish --registry=https://registry.npmjs.org/ --access public --cache=$cache
-   & $node $npm stage list --registry=https://registry.npmjs.org/ --cache=$cache
-   ```
-   Expected output includes `staged with id <stage-id>`, `status: validating`, `tag: latest`, `access: public`, and `staged by: mirguest (user)`. Record the stage id.
+6. Wait for the `publish` workflow run for the tag to finish successfully. On this machine `gh` may not be installed; use https://github.com/mirguest/dsh-wecom-plugin/actions/workflows/publish.yml or the GitHub API. The workflow log must contain `staged with id <stage-id>` (tag `latest`, access `public`). If the workflow fails, report the error and stop; do not silently use a different publish path.
 7. Ask the user to approve in the browser; only they can complete the passkey prompt:
    - Sign in at https://www.npmjs.com with the passkey.
    - Open **Staged Packages**, wait until `dsh-wecom-plugin@<version>` finishes `Validating`, click **Approve**, and complete the passkey verification.
@@ -87,9 +94,22 @@ Resolve these before running commands:
    ```
 9. Check CI for the release commit on `main` (the `ci` workflow runs Node 18/20/22 on Ubuntu and Windows). Report the npm version URL, GitHub tag URL, commit SHA, `engines.dsh`, and CI result.
 
+## Manual staging fallback
+
+If the tag-triggered workflow is unavailable or fails, staging can still be done locally with the token (no 2FA):
+
+```powershell
+& $node $npm stage publish --registry=https://registry.npmjs.org/ --access public --cache=$cache
+& $node $npm stage list --registry=https://registry.npmjs.org/ --cache=$cache
+```
+
+Expected output includes `staged with id <stage-id>`, `status: validating`, `tag: latest`, `access: public`, and `staged by: mirguest (user)`. Record the stage id, then continue with browser approval and verification.
+
+Do not call `npm stage list`, `view`, or `approve` inside a GitHub Actions workflow: OIDC supports only `npm publish`, `npm stage publish`, and dist-tag operations; the other stage subcommands require interactive authentication.
+
 ## Constraints
 
 - Never publish without the user's explicit request.
-- Never bypass or weaken 2FA; never print tokens or credentials. The staged publish plus browser passkey approval is the required path for this account.
+- Never bypass or weaken 2FA; never print tokens or credentials. The staged publish plus browser passkey approval is the required path for this account, and direct publishing is not enabled.
 - Do not force-push `main` or move an existing tag. If the version is already on npm or the tag exists, stop and report.
 - If tests, auth, staging, validation, or approval fail, stop and report the exact error. Do not substitute a different version or tag.
